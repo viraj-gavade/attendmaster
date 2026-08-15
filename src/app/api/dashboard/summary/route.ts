@@ -22,15 +22,19 @@ export async function OPTIONS(request: NextRequest) {
 // GET /api/dashboard/summary - Get dashboard overview data
 export async function GET(request: NextRequest) {
   try {
+    console.log('Dashboard API call started');
     const user = await getAuthenticatedUser(request);
     if (!user) {
-      return NextResponse.json(createAuthError(), { status: 401 });
+      console.log('Dashboard: No authenticated user');
+      return addCorsHeaders(NextResponse.json(createAuthError(), { status: 401 }));
     }
 
+    console.log('Dashboard: User authenticated:', user.id);
     await connectDB();
     
     // Get all subjects for this user
     const subjects = await Subject.find({ userId: user.id }).sort({ name: 1 });
+    console.log('Dashboard: Found subjects:', subjects.length);
     
     // Calculate stats for each subject
     const subjectsWithStats = subjects.map(subject => {
@@ -38,7 +42,7 @@ export async function GET(request: NextRequest) {
       const safeToSkip = calculateSafeToSkip(subject.attendedLectures, subject.totalLectures);
       
       return {
-        _id: subject._id,
+        _id: subject._id.toString(),
         name: subject.name,
         totalLectures: subject.totalLectures,
         attendedLectures: subject.attendedLectures,
@@ -68,19 +72,33 @@ export async function GET(request: NextRequest) {
       .populate('subjectId', 'name')
       .sort({ createdAt: -1 });
 
+    // Convert ObjectId to string for JSON serialization
+    const serializedRecords = todayRecords.map(record => ({
+      _id: record._id.toString(),
+      userId: record.userId.toString(),
+      subjectId: record.subjectId,
+      date: record.date,
+      status: record.status,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt
+    }));
+
+    const responseData = {
+      subjects: subjectsWithStats,
+      overall: overallStats,
+      todayRecords: serializedRecords,
+      summary: {
+        totalSubjects: subjects.length,
+        subjectsAtRisk: subjectsWithStats.filter(s => s.percentage < 75).length,
+        subjectsSafe: subjectsWithStats.filter(s => s.percentage >= 75).length,
+        todayMarked: serializedRecords.filter(r => r.status !== 'no-class').length
+      }
+    };
+
+    console.log('Dashboard: Returning response with', subjects.length, 'subjects');
     const response = NextResponse.json({ 
       success: true, 
-      data: {
-        subjects: subjectsWithStats,
-        overall: overallStats,
-        todayRecords,
-        summary: {
-          totalSubjects: subjects.length,
-          subjectsAtRisk: subjectsWithStats.filter(s => s.percentage < 75).length,
-          subjectsSafe: subjectsWithStats.filter(s => s.percentage >= 75).length,
-          todayMarked: todayRecords.filter(r => r.status !== 'no-class').length
-        }
-      }
+      data: responseData
     });
     return addCorsHeaders(response);
   } catch (error) {

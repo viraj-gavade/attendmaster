@@ -36,9 +36,19 @@ export async function GET(
       ));
     }
 
+    const serializedSubject = {
+      _id: subject._id.toString(),
+      userId: subject.userId.toString(),
+      name: subject.name,
+      totalLectures: subject.totalLectures,
+      attendedLectures: subject.attendedLectures,
+      createdAt: subject.createdAt,
+      updatedAt: subject.updatedAt
+    };
+
     const response = NextResponse.json({ 
       success: true, 
-      data: subject 
+      data: serializedSubject 
     });
     return addCorsHeaders(response);
   } catch (error) {
@@ -126,9 +136,19 @@ export async function PUT(
       ));
     }
 
+    const serializedSubject = {
+      _id: subject._id.toString(),
+      userId: subject.userId.toString(),
+      name: subject.name,
+      totalLectures: subject.totalLectures,
+      attendedLectures: subject.attendedLectures,
+      createdAt: subject.createdAt,
+      updatedAt: subject.updatedAt
+    };
+
     const response = NextResponse.json({ 
       success: true, 
-      data: subject 
+      data: serializedSubject 
     });
     return addCorsHeaders(response);
   } catch (error) {

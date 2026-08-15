@@ -86,11 +86,31 @@ export async function POST(request: NextRequest) {
 
     console.log(`Attendance marked: Subject ${updatedSubject.name}, Status: ${status}, Total: ${updatedSubject.totalLectures}, Attended: ${updatedSubject.attendedLectures}`);
 
+    const serializedAttendanceRecord = {
+      _id: attendanceRecord._id.toString(),
+      userId: attendanceRecord.userId.toString(),
+      subjectId: attendanceRecord.subjectId.toString(),
+      date: attendanceRecord.date,
+      status: attendanceRecord.status,
+      createdAt: attendanceRecord.createdAt,
+      updatedAt: attendanceRecord.updatedAt
+    };
+
+    const serializedSubject = {
+      _id: updatedSubject._id.toString(),
+      userId: updatedSubject.userId.toString(),
+      name: updatedSubject.name,
+      totalLectures: updatedSubject.totalLectures,
+      attendedLectures: updatedSubject.attendedLectures,
+      createdAt: updatedSubject.createdAt,
+      updatedAt: updatedSubject.updatedAt
+    };
+
     const response = NextResponse.json({ 
       success: true, 
       data: {
-        attendanceRecord,
-        subject: updatedSubject,
+        attendanceRecord: serializedAttendanceRecord,
+        subject: serializedSubject,
         wasUpdated: false // Always creating new record
       }
     });
@@ -209,9 +229,20 @@ export async function GET(request: NextRequest) {
       .populate('subjectId', 'name')
       .sort({ createdAt: -1 });
 
+    // Convert ObjectId to string for JSON serialization
+    const serializedRecords = records.map(record => ({
+      _id: record._id.toString(),
+      userId: record.userId.toString(),
+      subjectId: record.subjectId,
+      date: record.date,
+      status: record.status,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt
+    }));
+
     const response = NextResponse.json({ 
       success: true, 
-      data: records 
+      data: serializedRecords 
     });
     return addCorsHeaders(response);
   } catch (error) {

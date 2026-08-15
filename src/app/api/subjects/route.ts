@@ -25,9 +25,20 @@ export async function GET(request: NextRequest) {
     await connectDB();
     const subjects = await Subject.find({ userId: user.id }).sort({ createdAt: -1 });
     
+    // Convert ObjectId to string for JSON serialization
+    const serializedSubjects = subjects.map(subject => ({
+      _id: subject._id.toString(),
+      userId: subject.userId.toString(),
+      name: subject.name,
+      totalLectures: subject.totalLectures,
+      attendedLectures: subject.attendedLectures,
+      createdAt: subject.createdAt,
+      updatedAt: subject.updatedAt
+    }));
+    
     const response = NextResponse.json({ 
       success: true, 
-      data: subjects 
+      data: serializedSubjects 
     });
     return addCorsHeaders(response);
   } catch (error) {
@@ -89,9 +100,19 @@ export async function POST(request: NextRequest) {
 
     await subject.save();
 
+    const serializedSubject = {
+      _id: subject._id.toString(),
+      userId: subject.userId.toString(),
+      name: subject.name,
+      totalLectures: subject.totalLectures,
+      attendedLectures: subject.attendedLectures,
+      createdAt: subject.createdAt,
+      updatedAt: subject.updatedAt
+    };
+
     const response = NextResponse.json({ 
       success: true, 
-      data: subject 
+      data: serializedSubject 
     }, { status: 201 });
     return addCorsHeaders(response);
   } catch (error) {
