@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 
 const SECRET = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET || 'viraj-attendmaster-super-secret-key-2024-change-me-in-prod-abc123xyz';
+console.log('JWT Secret being used:', SECRET ? 'present' : 'missing');
 const TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function base64UrlEncode(data: Buffer): string {
@@ -36,21 +37,33 @@ function sign(payload: Record<string, any>): string {
 function verify(token: string): { payload: Record<string, any> } | null {
   try {
     const [headerPart, payloadPart, signaturePart] = token.split('.');
-    if (!headerPart || !payloadPart || !signaturePart) return null;
+    if (!headerPart || !payloadPart || !signaturePart) {
+      console.log('JWT verification failed: Invalid token format');
+      return null;
+    }
 
     const signingInput = `${headerPart}.${payloadPart}`;
     const expected = createHmac('sha256', SECRET).update(signingInput).digest();
     const actual = base64UrlDecode(signaturePart);
 
-    if (expected.length !== actual.length) return null;
-    if (!timingSafeEqual(expected, actual)) return null;
+    if (expected.length !== actual.length) {
+      console.log('JWT verification failed: Signature length mismatch');
+      return null;
+    }
+    if (!timingSafeEqual(expected, actual)) {
+      console.log('JWT verification failed: Invalid signature');
+      return null;
+    }
 
     const payload = JSON.parse(base64UrlDecode(payloadPart).toString('utf8'));
     if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) {
+      console.log('JWT verification failed: Token expired');
       return null;
     }
+    console.log('JWT verification successful for user:', payload.id);
     return { payload };
-  } catch {
+  } catch (e) {
+    console.log('JWT verification error:', e);
     return null;
   }
 }
