@@ -1,4 +1,4 @@
-import { getPercentageColor, formatAttendance } from '@/lib/attendance-utils';
+import { getPercentageColor, formatAttendance, calculateClassesToAttend } from '@/lib/attendance-utils';
 
 interface OverallStatsProps {
   stats: {
@@ -11,6 +11,7 @@ interface OverallStatsProps {
 
 export default function OverallStats({ stats }: OverallStatsProps) {
   const colorClass = getPercentageColor(stats.percentage);
+  const classesNeededOverall = calculateClassesToAttend(stats.attendedLectures, stats.totalLectures);
 
   return (
     <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg shadow-lg p-6 text-black">
@@ -43,6 +44,20 @@ export default function OverallStats({ stats }: OverallStatsProps) {
           <span className="text-sm">Safe to skip overall</span>
           <span className="text-lg font-bold">
             {stats.safeToSkip} class{stats.safeToSkip !== 1 ? 'es' : ''}
+          </span>
+        </div>
+      </div>
+
+      {/* Classes needed to attend to reach 75% */}
+      <div className="mt-4 p-4 bg-white bg-opacity-20 rounded-lg">
+        <div className="flex justify-between items-center">
+          <span className="text-sm">Classes needed to attend</span>
+          <span className="text-lg font-bold">
+            {classesNeededOverall === 0 ? (
+              <span className="text-green-600">You're on track!</span>
+            ) : (
+              classesNeededOverall
+            )}
           </span>
         </div>
       </div>

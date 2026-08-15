@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { 
-  calculatePercentage, 
-  calculateSafeToSkip, 
-  getPercentageColor, 
-  formatAttendance 
+import {
+  calculatePercentage,
+  calculateSafeToSkip,
+  getPercentageColor,
+  formatAttendance,
+  calculateClassesToAttend
 } from '@/lib/attendance-utils';
 import { useDataRefresh } from '@/contexts/DataContext';
 
@@ -48,7 +49,8 @@ export default function SubjectCard({
   
   const percentage = subject.percentage ?? calculatePercentage(subject.attendedLectures, subject.totalLectures);
   const safeToSkip = subject.safeToSkip ?? calculateSafeToSkip(subject.attendedLectures, subject.totalLectures);
-  
+  const classesNeeded = calculateClassesToAttend(subject.attendedLectures, subject.totalLectures);
+
   const colorClass = getPercentageColor(percentage);
 
   const handleEdit = () => {
@@ -240,6 +242,18 @@ export default function SubjectCard({
           <span className="text-sm text-gray-600">Safe to skip</span>
           <span className="text-sm font-medium text-gray-900">
             {safeToSkip} class{safeToSkip !== 1 ? 'es' : ''}
+          </span>
+        </div>
+
+        {/* Classes needed to attend to reach 75% */}
+        <div className="flex justify-between items-center">
+          <span className="text-sm text-gray-600">Classes needed to attend</span>
+          <span className="text-sm font-medium">
+            {classesNeeded === 0 ? (
+              <span className="text-green-600">You're on track!</span>
+            ) : (
+              classesNeeded
+            )}
           </span>
         </div>
 
