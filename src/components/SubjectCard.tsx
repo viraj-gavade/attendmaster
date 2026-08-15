@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { 
   calculatePercentage, 
   calculateSafeToSkip, 
+  calculateClassesToAttend,
   getPercentageColor, 
   formatAttendance 
 } from '@/lib/attendance-utils';
@@ -48,6 +49,10 @@ export default function SubjectCard({
   
   const percentage = subject.percentage ?? calculatePercentage(subject.attendedLectures, subject.totalLectures);
   const safeToSkip = subject.safeToSkip ?? calculateSafeToSkip(subject.attendedLectures, subject.totalLectures);
+  const isAtRisk = percentage < 75;
+  const classesNeeded = isAtRisk
+    ? calculateClassesToAttend(subject.attendedLectures, subject.totalLectures, 75)
+    : null;
   
   const colorClass = getPercentageColor(percentage);
 
@@ -235,13 +240,29 @@ export default function SubjectCard({
           </span>
         </div>
 
-        {/* Safe to Skip */}
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-600">Safe to skip</span>
-          <span className="text-sm font-medium text-gray-900">
-            {safeToSkip} class{safeToSkip !== 1 ? 'es' : ''}
-          </span>
-        </div>
+        {/* Safe to Skip / Lectures Needed */}
+        {isAtRisk ? (
+          <div className="flex items-start space-x-2 mt-1 p-2.5 bg-red-50 rounded-lg border border-red-200">
+            <span className="text-base flex-shrink-0 mt-0.5">⚠️</span>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-red-700">Below 75% — At Risk</div>
+              {classesNeeded !== null && classesNeeded > 0 ? (
+                <div className="text-xs text-red-600 mt-0.5">
+                  Attend <span className="font-bold text-red-800">{classesNeeded}</span> more lecture{classesNeeded !== 1 ? 's' : ''} to reach 75%
+                </div>
+              ) : (
+                <div className="text-xs text-red-600 mt-0.5">Attend every class to recover.</div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-gray-600">✅ Safe to skip</span>
+            <span className="text-sm font-medium text-green-700">
+              {safeToSkip} class{safeToSkip !== 1 ? 'es' : ''}
+            </span>
+          </div>
+        )}
 
         {/* Progress Bar */}
         <div className="w-full bg-gray-200 rounded-full h-2">

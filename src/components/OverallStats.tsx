@@ -1,4 +1,4 @@
-import { getPercentageColor, formatAttendance } from '@/lib/attendance-utils';
+import { getPercentageColor, formatAttendance, calculateClassesToAttend } from '@/lib/attendance-utils';
 
 interface OverallStatsProps {
   stats: {
@@ -11,6 +11,10 @@ interface OverallStatsProps {
 
 export default function OverallStats({ stats }: OverallStatsProps) {
   const colorClass = getPercentageColor(stats.percentage);
+  const isAtRisk = stats.percentage < 75;
+  const classesNeeded = isAtRisk
+    ? calculateClassesToAttend(stats.attendedLectures, stats.totalLectures, 75)
+    : null;
 
   return (
     <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg shadow-lg p-6 text-black">
@@ -38,14 +42,32 @@ export default function OverallStats({ stats }: OverallStatsProps) {
         </div>
       </div>
 
-      <div className="mt-4 p-4 bg-white bg-opacity-20 rounded-lg">
-        <div className="flex justify-between items-center">
-          <span className="text-sm">Safe to skip overall</span>
-          <span className="text-lg font-bold">
-            {stats.safeToSkip} class{stats.safeToSkip !== 1 ? 'es' : ''}
-          </span>
+      {isAtRisk ? (
+        <div className="mt-4 p-4 bg-red-500 bg-opacity-80 rounded-lg border border-red-300 border-opacity-60">
+          <div className="flex items-start space-x-3">
+            <span className="text-xl flex-shrink-0">⚠️</span>
+            <div>
+              <div className="text-sm font-semibold text-white">Attendance Below 75%</div>
+              {classesNeeded !== null && classesNeeded > 0 ? (
+                <div className="text-sm text-red-100 mt-0.5">
+                  Attend <span className="font-bold text-white text-base">{classesNeeded}</span> more consecutive lecture{classesNeeded !== 1 ? 's' : ''} to reach 75%
+                </div>
+              ) : (
+                <div className="text-sm text-red-100 mt-0.5">Keep attending all classes to recover.</div>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="mt-4 p-4 bg-white bg-opacity-20 rounded-lg">
+          <div className="flex justify-between items-center">
+            <span className="text-sm">✅ Safe to skip overall</span>
+            <span className="text-lg font-bold">
+              {stats.safeToSkip} class{stats.safeToSkip !== 1 ? 'es' : ''}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Overall Progress Bar */}
       <div className="mt-4">
