@@ -3,15 +3,26 @@ import connectDB from '@/lib/mongodb';
 import { Subject } from '@/models';
 import { getAuthenticatedUser, createAuthError } from '@/lib/auth-utils';
 
+function addCorsHeaders(response: NextResponse) {
+  response.headers.set('Access-Control-Allow-Origin', '*');
+  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  return response;
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return addCorsHeaders(new NextResponse(null, { status: 200 }));
+}
+
 // GET /api/subjects/[id] - Get a specific subject
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
-      return NextResponse.json(createAuthError(), { status: 401 });
+      return addCorsHeaders(NextResponse.json(createAuthError(), { status: 401 }));
     }
 
     const { id } = await params;
@@ -19,22 +30,24 @@ export async function GET(
     const subject = await Subject.findOne({ _id: id, userId: user.id });
     
     if (!subject) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Subject not found' },
         { status: 404 }
-      );
+      ));
     }
 
-    return NextResponse.json({ 
+    const response = NextResponse.json({ 
       success: true, 
       data: subject 
     });
+    return addCorsHeaders(response);
   } catch (error) {
     console.error('Error fetching subject:', error);
-    return NextResponse.json(
+    const response = NextResponse.json(
       { success: false, error: 'Failed to fetch subject' },
       { status: 500 }
     );
+    return addCorsHeaders(response);
   }
 }
 
@@ -44,9 +57,9 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
-      return NextResponse.json(createAuthError(), { status: 401 });
+      return addCorsHeaders(NextResponse.json(createAuthError(), { status: 401 }));
     }
 
     const { id } = await params;
@@ -57,26 +70,26 @@ export async function PUT(
 
     // Validate data
     if (name && name.trim() === '') {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Subject name cannot be empty' },
         { status: 400 }
-      );
+      ));
     }
 
     if (attendedLectures !== undefined && totalLectures !== undefined && attendedLectures > totalLectures) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Attended lectures cannot exceed total lectures' },
         { status: 400 }
-      );
+      ));
     }
 
     // Get current subject to compare names
     const currentSubject = await Subject.findOne({ _id: id, userId: user.id });
     if (!currentSubject) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Subject not found' },
         { status: 404 }
-      );
+      ));
     }
 
     // Check if another subject with the same name exists for this user (only if name is being changed)
@@ -88,10 +101,10 @@ export async function PUT(
       });
       
       if (existingSubject) {
-        return NextResponse.json(
+        return addCorsHeaders(NextResponse.json(
           { success: false, error: 'Another subject with this name already exists' },
           { status: 400 }
-        );
+        ));
       }
     }
 
@@ -107,22 +120,24 @@ export async function PUT(
     );
 
     if (!subject) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Subject not found' },
         { status: 404 }
-      );
+      ));
     }
 
-    return NextResponse.json({ 
+    const response = NextResponse.json({ 
       success: true, 
       data: subject 
     });
+    return addCorsHeaders(response);
   } catch (error) {
     console.error('Error updating subject:', error);
-    return NextResponse.json(
+    const response = NextResponse.json(
       { success: false, error: 'Failed to update subject' },
       { status: 500 }
     );
+    return addCorsHeaders(response);
   }
 }
 
@@ -132,9 +147,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
-      return NextResponse.json(createAuthError(), { status: 401 });
+      return addCorsHeaders(NextResponse.json(createAuthError(), { status: 401 }));
     }
 
     const { id } = await params;
@@ -143,21 +158,23 @@ export async function DELETE(
     const subject = await Subject.findOneAndDelete({ _id: id, userId: user.id });
 
     if (!subject) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Subject not found' },
         { status: 404 }
-      );
+      ));
     }
 
-    return NextResponse.json({ 
+    const response = NextResponse.json({ 
       success: true, 
       message: 'Subject deleted successfully' 
     });
+    return addCorsHeaders(response);
   } catch (error) {
     console.error('Error deleting subject:', error);
-    return NextResponse.json(
+    const response = NextResponse.json(
       { success: false, error: 'Failed to delete subject' },
       { status: 500 }
     );
+    return addCorsHeaders(response);
   }
 }

@@ -3,36 +3,49 @@ import connectDB from '@/lib/mongodb';
 import { Subject } from '@/models';
 import { getAuthenticatedUser, createAuthError } from '@/lib/auth-utils';
 
+function addCorsHeaders(response: NextResponse) {
+  response.headers.set('Access-Control-Allow-Origin', '*');
+  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  return response;
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return addCorsHeaders(new NextResponse(null, { status: 200 }));
+}
+
 // GET /api/subjects - Get all subjects for the authenticated user
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
-      return NextResponse.json(createAuthError(), { status: 401 });
+      return addCorsHeaders(NextResponse.json(createAuthError(), { status: 401 }));
     }
 
     await connectDB();
     const subjects = await Subject.find({ userId: user.id }).sort({ createdAt: -1 });
     
-    return NextResponse.json({ 
+    const response = NextResponse.json({ 
       success: true, 
       data: subjects 
     });
+    return addCorsHeaders(response);
   } catch (error) {
     console.error('Error fetching subjects:', error);
-    return NextResponse.json(
+    const response = NextResponse.json(
       { success: false, error: 'Failed to fetch subjects' },
       { status: 500 }
     );
+    return addCorsHeaders(response);
   }
 }
 
 // POST /api/subjects - Create a new subject for the authenticated user
 export async function POST(request: NextRequest) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
-      return NextResponse.json(createAuthError(), { status: 401 });
+      return addCorsHeaders(NextResponse.json(createAuthError(), { status: 401 }));
     }
 
     await connectDB();
@@ -41,17 +54,17 @@ export async function POST(request: NextRequest) {
     const { name, totalLectures = 0, attendedLectures = 0 } = body;
     
     if (!name || name.trim() === '') {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Subject name is required' },
         { status: 400 }
-      );
+      ));
     }
 
     if (attendedLectures > totalLectures) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Attended lectures cannot exceed total lectures' },
         { status: 400 }
-      );
+      ));
     }
 
     // Check if subject already exists for this user
@@ -61,10 +74,10 @@ export async function POST(request: NextRequest) {
     });
     
     if (existingSubject) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Subject already exists' },
         { status: 400 }
-      );
+      ));
     }
 
     const subject = new Subject({
@@ -76,15 +89,17 @@ export async function POST(request: NextRequest) {
 
     await subject.save();
 
-    return NextResponse.json({ 
+    const response = NextResponse.json({ 
       success: true, 
       data: subject 
     }, { status: 201 });
+    return addCorsHeaders(response);
   } catch (error) {
     console.error('Error creating subject:', error);
-    return NextResponse.json(
+    const response = NextResponse.json(
       { success: false, error: 'Failed to create subject' },
       { status: 500 }
     );
+    return addCorsHeaders(response);
   }
 }

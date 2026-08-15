@@ -8,10 +8,21 @@ import {
 } from '@/lib/attendance-utils';
 import { getAuthenticatedUser, createAuthError } from '@/lib/auth-utils';
 
+function addCorsHeaders(response: NextResponse) {
+  response.headers.set('Access-Control-Allow-Origin', '*');
+  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  return response;
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return addCorsHeaders(new NextResponse(null, { status: 200 }));
+}
+
 // GET /api/dashboard/summary - Get dashboard overview data
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
       return NextResponse.json(createAuthError(), { status: 401 });
     }
@@ -57,7 +68,7 @@ export async function GET() {
       .populate('subjectId', 'name')
       .sort({ createdAt: -1 });
 
-    return NextResponse.json({ 
+    const response = NextResponse.json({ 
       success: true, 
       data: {
         subjects: subjectsWithStats,
@@ -71,11 +82,13 @@ export async function GET() {
         }
       }
     });
+    return addCorsHeaders(response);
   } catch (error) {
     console.error('Error fetching dashboard summary:', error);
-    return NextResponse.json(
+    const response = NextResponse.json(
       { success: false, error: 'Failed to fetch dashboard summary' },
       { status: 500 }
     );
+    return addCorsHeaders(response);
   }
 }

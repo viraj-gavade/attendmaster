@@ -3,12 +3,23 @@ import connectDB from '@/lib/mongodb';
 import { Subject, AttendanceRecord } from '@/models';
 import { getAuthenticatedUser, createAuthError } from '@/lib/auth-utils';
 
+function addCorsHeaders(response: NextResponse) {
+  response.headers.set('Access-Control-Allow-Origin', '*');
+  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  return response;
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return addCorsHeaders(new NextResponse(null, { status: 200 }));
+}
+
 // POST /api/attendance/mark - Mark attendance (allows multiple per day)
 export async function POST(request: NextRequest) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
-      return NextResponse.json(createAuthError(), { status: 401 });
+      return addCorsHeaders(NextResponse.json(createAuthError(), { status: 401 }));
     }
 
     await connectDB();
@@ -17,26 +28,26 @@ export async function POST(request: NextRequest) {
     const { subjectId, status } = body;
     
     if (!subjectId) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Subject ID is required' },
         { status: 400 }
-      );
+      ));
     }
 
     if (!status || !['present', 'absent', 'no-class'].includes(status)) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Valid status is required (present, absent, no-class)' },
         { status: 400 }
-      );
+      ));
     }
 
     // Check if subject exists and belongs to the user
     const subject = await Subject.findOne({ _id: subjectId, userId: user.id });
     if (!subject) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Subject not found' },
         { status: 404 }
-      );
+      ));
     }
 
     // Always create a new attendance record (allows multiple per day)
@@ -75,7 +86,7 @@ export async function POST(request: NextRequest) {
 
     console.log(`Attendance marked: Subject ${updatedSubject.name}, Status: ${status}, Total: ${updatedSubject.totalLectures}, Attended: ${updatedSubject.attendedLectures}`);
 
-    return NextResponse.json({ 
+    const response = NextResponse.json({ 
       success: true, 
       data: {
         attendanceRecord,
@@ -83,21 +94,23 @@ export async function POST(request: NextRequest) {
         wasUpdated: false // Always creating new record
       }
     });
+    return addCorsHeaders(response);
   } catch (error) {
     console.error('Error marking attendance:', error);
-    return NextResponse.json(
+    const response = NextResponse.json(
       { success: false, error: 'Failed to mark attendance' },
       { status: 500 }
     );
+    return addCorsHeaders(response);
   }
 }
 
 // DELETE /api/attendance/mark - Delete a specific attendance record
 export async function DELETE(request: NextRequest) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
-      return NextResponse.json(createAuthError(), { status: 401 });
+      return addCorsHeaders(NextResponse.json(createAuthError(), { status: 401 }));
     }
 
     await connectDB();
@@ -105,10 +118,10 @@ export async function DELETE(request: NextRequest) {
     const recordId = searchParams.get('recordId');
 
     if (!recordId) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Record ID is required' },
         { status: 400 }
-      );
+      ));
     }
 
     // Find the attendance record
@@ -118,10 +131,10 @@ export async function DELETE(request: NextRequest) {
     });
 
     if (!attendanceRecord) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Attendance record not found' },
         { status: 404 }
-      );
+      ));
     }
 
     // Find the subject
@@ -131,10 +144,10 @@ export async function DELETE(request: NextRequest) {
     });
 
     if (!subject) {
-      return NextResponse.json(
+      return addCorsHeaders(NextResponse.json(
         { success: false, error: 'Subject not found' },
         { status: 404 }
-      );
+      ));
     }
 
     // Reverse the attendance record effects
@@ -152,28 +165,30 @@ export async function DELETE(request: NextRequest) {
     // Save the updated subject
     await subject.save();
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       data: {
         subject,
         deletedRecordId: recordId
       }
     });
+    return addCorsHeaders(response);
   } catch (error) {
     console.error('Error deleting attendance record:', error);
-    return NextResponse.json(
+    const response = NextResponse.json(
       { success: false, error: 'Failed to delete attendance record' },
       { status: 500 }
     );
+    return addCorsHeaders(response);
   }
 }
 
 // GET /api/attendance/mark - Get today's attendance records
 export async function GET(request: NextRequest) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
-      return NextResponse.json(createAuthError(), { status: 401 });
+      return addCorsHeaders(NextResponse.json(createAuthError(), { status: 401 }));
     }
 
     await connectDB();
@@ -194,15 +209,17 @@ export async function GET(request: NextRequest) {
       .populate('subjectId', 'name')
       .sort({ createdAt: -1 });
 
-    return NextResponse.json({ 
+    const response = NextResponse.json({ 
       success: true, 
       data: records 
     });
+    return addCorsHeaders(response);
   } catch (error) {
     console.error('Error fetching today\'s attendance:', error);
-    return NextResponse.json(
+    const response = NextResponse.json(
       { success: false, error: 'Failed to fetch today\'s attendance' },
       { status: 500 }
     );
+    return addCorsHeaders(response);
   }
 }
